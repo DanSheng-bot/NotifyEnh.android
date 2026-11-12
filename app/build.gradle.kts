@@ -1,3 +1,4 @@
+import com.android.build.api.variant.HasUnitTestBuilder
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -36,6 +37,12 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
@@ -57,6 +64,9 @@ android {
 
 @Suppress("UnstableApiUsage")
 androidComponents {
+    beforeVariants { variantBuilder ->
+        (variantBuilder as HasUnitTestBuilder).enableUnitTest = true
+    }
     onVariants { variant ->
         variant.outputs.forEach { output ->
             val name = "NotifyEnh_v${android.defaultConfig.versionName}.apk"
