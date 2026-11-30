@@ -62,6 +62,9 @@ class AlarmActivity : ComponentActivity() {
                         onStop = {
                             stopAlarm()
                         },
+                        onSnooze = {
+                            snoozeAlarm()
+                        },
                         onOpenApp = packageName?.let {
                             { stopAndOpenApp(it) }
                         }
@@ -97,6 +100,11 @@ class AlarmActivity : ComponentActivity() {
         finish()
     }
 
+    private fun snoozeAlarm() {
+        AlarmUtils.snoozeAlarm()
+        finish()
+    }
+
     private fun stopAndOpenApp(packageName: String) {
         AlarmUtils.stopAlarm(isUserDismissed = true)
         try {
@@ -122,7 +130,11 @@ class AlarmActivity : ComponentActivity() {
 }
 
 @Composable
-fun AlarmContent(onStop: () -> Unit, onOpenApp: (() -> Unit)? = null) {
+fun AlarmContent(
+    onStop: () -> Unit,
+    onSnooze: () -> Unit,
+    onOpenApp: (() -> Unit)? = null
+) {
     val alarmMsgList by AlarmUtils.alarmMsgList.collectAsState()
 
     Column(
@@ -157,13 +169,13 @@ fun AlarmContent(onStop: () -> Unit, onOpenApp: (() -> Unit)? = null) {
             textAlign = TextAlign.Center
         )
 
-        Spacer(modifier = Modifier.height(64.dp))
+        Spacer(modifier = Modifier.height(48.dp))
 
         onOpenApp?.let {
             Button(
                 onClick = it,
                 modifier = Modifier
-                    .size(width = 200.dp, height = 80.dp),
+                    .size(width = 200.dp, height = 64.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.secondary
                 )
@@ -174,13 +186,29 @@ fun AlarmContent(onStop: () -> Unit, onOpenApp: (() -> Unit)? = null) {
                 )
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(16.dp))
         }
+
+        Button(
+            onClick = onSnooze,
+            modifier = Modifier
+                .size(width = 200.dp, height = 64.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.primary
+            )
+        ) {
+            Text(
+                text = stringResource(R.string.snooze_alarm),
+                style = MaterialTheme.typography.headlineSmall
+            )
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
 
         Button(
             onClick = onStop,
             modifier = Modifier
-                .size(width = 200.dp, height = 80.dp),
+                .size(width = 200.dp, height = 64.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = MaterialTheme.colorScheme.error
             )

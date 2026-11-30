@@ -47,6 +47,7 @@ object AlarmUtils {
     val alarmMsgList: StateFlow<PersistentList<String>> = _alarmMsgList.asStateFlow()
 
     const val ACTION_STOP_ALARM = "com.dansheng.notifyenh.ACTION_STOP_ALARM"
+    const val ACTION_SNOOZE_ALARM = "com.dansheng.notifyenh.ACTION_SNOOZE_ALARM"
     const val ACTION_STOP_AND_OPEN_APP = "com.dansheng.notifyenh.ACTION_STOP_AND_OPEN_APP"
     const val EXTRA_PACKAGE_NAME = "extra_package_name"
 
@@ -76,7 +77,7 @@ object AlarmUtils {
 
     private val timeoutRunnable = Runnable {
         if (mediaPlayer?.isPlaying == true) {
-            stopAlarm(isUserDismissed = false)
+            snoozeAlarm()
         }
     }
 
@@ -146,6 +147,10 @@ object AlarmUtils {
         mainHandler.postDelayed(timeoutRunnable, 60 * 1000)
     }
 
+    fun snoozeAlarm() {
+        stopAlarm(isUserDismissed = false)
+    }
+
     fun stopAlarm(isUserDismissed: Boolean) {
         if (_isAlarmRinging.value) {
             try {
@@ -171,8 +176,9 @@ object AlarmUtils {
             val manager = App.instance.getSystemService(NotificationManager::class.java)
             manager.cancel(ALARM_NOTIFICATION_ID)
         } else {
-            // No response, schedule snooze for 5 minutes
-            mainHandler.postDelayed(snoozeRunnable, 5 * 60 * 1000)
+            // Snooze: schedule re-trigger in 5 minutes
+            LogUtils.d("Alarm snoozed, will re-trigger in 5 minutes")
+            mainHandler.postDelayed(snoozeRunnable, 5 * 60 * 1000L)
         }
     }
 
@@ -185,6 +191,16 @@ object AlarmUtils {
             App.instance,
             0,
             stopIntent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+
+        val snoozeIntent = Intent(App.instance, NotifyEnhService::class.java).apply {
+            action = ACTION_SNOOZE_ALARM
+        }
+        val snoozePendingIntent = PendingIntent.getService(
+            App.instance,
+            0,
+            snoozeIntent,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
@@ -213,6 +229,11 @@ object AlarmUtils {
             .setOngoing(true)
             .setAutoCancel(false)
             .setFullScreenIntent(fullScreenPendingIntent, true)
+            .addAction(
+                android.R.drawable.ic_popup_reminder,
+                App.instance.getString(R.string.snooze_alarm),
+                snoozePendingIntent
+            )
             .addAction(
                 android.R.drawable.ic_menu_close_clear_cancel,
                 App.instance.getString(R.string.stop_alarm),

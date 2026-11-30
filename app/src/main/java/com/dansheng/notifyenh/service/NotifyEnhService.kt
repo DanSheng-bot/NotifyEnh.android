@@ -143,6 +143,9 @@ class NotifyEnhService : NotificationListenerService() {
             AlarmUtils.ACTION_STOP_ALARM -> {
                 AlarmUtils.stopAlarm(isUserDismissed = true)
             }
+            AlarmUtils.ACTION_SNOOZE_ALARM -> {
+                AlarmUtils.snoozeAlarm()
+            }
         }
         return START_STICKY
     }
