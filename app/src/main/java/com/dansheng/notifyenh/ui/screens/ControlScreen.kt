@@ -51,6 +51,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
+import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -82,7 +83,7 @@ fun ControlScreen(modifier: Modifier = Modifier) {
 
             persistJob?.cancel()
             persistJob = scope.launch {
-                delay(1000)
+                delay(1.seconds)
                 val updatedList = controls.mapIndexed { index, control ->
                     control.copy(sortOrder = index)
                 }

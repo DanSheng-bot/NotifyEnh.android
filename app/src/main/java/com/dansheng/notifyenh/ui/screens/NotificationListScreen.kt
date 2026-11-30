@@ -3,7 +3,6 @@ package com.dansheng.notifyenh.ui.screens
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,11 +43,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -85,7 +85,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NotificationListScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
@@ -149,7 +149,9 @@ fun NotificationListScreen(modifier: Modifier = Modifier) {
     var showMoreMenu by remember { mutableStateOf(false) }
     var showClearConfirm by remember { mutableStateOf(false) }
 
-    val sheetState = rememberModalBottomSheetState()
+    val sheetState = rememberBottomSheetState(
+        SheetValue.Hidden
+    )
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -235,112 +237,112 @@ fun NotificationListScreen(modifier: Modifier = Modifier) {
                 .padding(padding)
         ) {
             if (notifications.itemCount == 0) {
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = if (searchQuery.isEmpty()) stringResource(R.string.no_notifications) else stringResource(
-                        R.string.no_matching_notifications
-                    ),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.outline
-                )
-            }
-        } else {
-            Box(modifier = Modifier.weight(1f)) {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize(),
-                    state = listState,
-                    contentPadding = PaddingValues(
-                        start = 16.dp,
-                        end = 16.dp,
-                        bottom = 16.dp
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
                 ) {
-                    val itemCount = notifications.itemCount
-                    for (index in 0 until itemCount) {
-                        when (val item = notifications.peek(index)) {
-                            is NotificationUiModel.Separator -> {
-                                stickyHeader(key = "sep_${item.date}") {
-                                    DateHeader(item.date)
+                    Text(
+                        text = if (searchQuery.isEmpty()) stringResource(R.string.no_notifications) else stringResource(
+                            R.string.no_matching_notifications
+                        ),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.outline
+                    )
+                }
+            } else {
+                Box(modifier = Modifier.weight(1f)) {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxSize(),
+                        state = listState,
+                        contentPadding = PaddingValues(
+                            start = 16.dp,
+                            end = 16.dp,
+                            bottom = 16.dp
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        val itemCount = notifications.itemCount
+                        for (index in 0 until itemCount) {
+                            when (val item = notifications.peek(index)) {
+                                is NotificationUiModel.Separator -> {
+                                    stickyHeader(key = "sep_${item.date}") {
+                                        DateHeader(item.date)
+                                    }
                                 }
-                            }
 
-                            is NotificationUiModel.Item -> {
-                                item(key = item.notification.id) {
-                                    // Trigger loading the actual item
-                                    val actualItem =
-                                        notifications[index] as? NotificationUiModel.Item
-                                    if (actualItem != null) {
-                                        NotificationItem(
-                                            notification = actualItem.notification,
-                                            onLongClick = {
-                                                menuNotification = it
-                                            }
+                                is NotificationUiModel.Item -> {
+                                    item(key = item.notification.id) {
+                                        // Trigger loading the actual item
+                                        val actualItem =
+                                            notifications[index] as? NotificationUiModel.Item
+                                        if (actualItem != null) {
+                                            NotificationItem(
+                                                notification = actualItem.notification,
+                                                onLongClick = {
+                                                    menuNotification = it
+                                                }
+                                            )
+                                        }
+                                    }
+                                }
+
+                                null -> {
+                                    item(key = "placeholder_$index") {
+                                        // 触发加载该索引的数据
+                                        notifications[index]
+                                        // 显示占位占位符（类似骨架屏）
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(vertical = 4.dp)
+                                                .size(height = 100.dp, width = 0.dp)
+                                                .drawWithContent {
+                                                    drawRoundRect(
+                                                        color = Color.LightGray.copy(alpha = 0.3f),
+                                                        cornerRadius = CornerRadius(12.dp.toPx())
+                                                    )
+                                                }
                                         )
                                     }
                                 }
                             }
-
-                            null -> {
-                                item(key = "placeholder_$index") {
-                                    // 触发加载该索引的数据
-                                    notifications[index]
-                                    // 显示占位占位符（类似骨架屏）
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(vertical = 4.dp)
-                                            .size(height = 100.dp, width = 0.dp)
-                                            .drawWithContent {
-                                                drawRoundRect(
-                                                    color = Color.LightGray.copy(alpha = 0.3f),
-                                                    cornerRadius = CornerRadius(12.dp.toPx())
-                                                )
-                                            }
-                                    )
-                                }
-                            }
                         }
                     }
-                }
 
-                // 可拖动的滚动条区域
-                VerticalScrollbar(
-                    state = listState,
-                    modifier = Modifier.align(Alignment.CenterEnd)
-                )
+                    // 可拖动的滚动条区域
+                    VerticalScrollbar(
+                        state = listState,
+                        modifier = Modifier.align(Alignment.CenterEnd)
+                    )
 
-                this@Column.AnimatedVisibility(
-                    visible = showBackToTop,
-                    enter = fadeIn(),
-                    exit = fadeOut(),
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(16.dp)
-                ) {
-                    FloatingActionButton(
-                        onClick = {
-                            scope.launch {
-                                listState.scrollToItem(0)
-                            }
-                        },
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(48.dp)
+                    this@Column.AnimatedVisibility(
+                        visible = showBackToTop,
+                        enter = fadeIn(),
+                        exit = fadeOut(),
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(16.dp)
                     ) {
-                        Icon(
-                            Icons.Default.KeyboardArrowUp,
-                            contentDescription = stringResource(R.string.back_to_top)
-                        )
+                        FloatingActionButton(
+                            onClick = {
+                                scope.launch {
+                                    listState.scrollToItem(0)
+                                }
+                            },
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.size(48.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.KeyboardArrowUp,
+                                contentDescription = stringResource(R.string.back_to_top)
+                            )
+                        }
                     }
                 }
             }
         }
-    }
     }
 
     if (menuNotification != null) {
@@ -387,19 +389,19 @@ fun NotificationListScreen(modifier: Modifier = Modifier) {
 
                 if (!showSnoozeOptions) {
                     ListItem(
-                        headlineContent = { Text(stringResource(R.string.view_later)) },
+                        modifier = Modifier.combinedClickable(onClick = {
+                            showSnoozeOptions = true
+                        }),
                         leadingContent = {
                             Icon(
                                 Icons.Default.Notifications,
                                 contentDescription = null
                             )
                         },
-                        modifier = Modifier.combinedClickable(onClick = {
-                            showSnoozeOptions = true
-                        })
-                    )
+                    ) {
+                        Text(stringResource(R.string.view_later))
+                    }
                     ListItem(
-                        headlineContent = { Text(stringResource(R.string.open_apk)) },
                         leadingContent = {
                             Icon(
                                 Icons.AutoMirrored.Filled.ExitToApp,
@@ -412,22 +414,19 @@ fun NotificationListScreen(modifier: Modifier = Modifier) {
                             if (launchIntent != null) context.startActivity(launchIntent)
                             menuNotification = null
                         })
-                    )
+                    ) {
+                        Text(stringResource(R.string.open_apk))
+                    }
                     ListItem(
-                        headlineContent = { Text(stringResource(R.string.create_task)) },
                         leadingContent = { Icon(Icons.Default.Add, contentDescription = null) },
                         modifier = Modifier.combinedClickable(onClick = {
                             notificationToTask = notification
                             menuNotification = null
                         })
-                    )
+                    ) {
+                        Text(stringResource(R.string.create_task))
+                    }
                     ListItem(
-                        headlineContent = {
-                            Text(
-                                stringResource(R.string.delete_record),
-                                color = MaterialTheme.colorScheme.error
-                            )
-                        },
                         leadingContent = {
                             Icon(
                                 Icons.Default.Delete,
@@ -439,7 +438,12 @@ fun NotificationListScreen(modifier: Modifier = Modifier) {
                             scope.launch { database.notificationDao().delete(notification) }
                             menuNotification = null
                         })
-                    )
+                    ) {
+                        Text(
+                            stringResource(R.string.delete_record),
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
                 } else {
                     val snoozeOptions = listOf(
                         R.string.snooze_15m to 15 * 60 * 1000L,
@@ -450,7 +454,6 @@ fun NotificationListScreen(modifier: Modifier = Modifier) {
                     )
                     snoozeOptions.forEach { (stringRes, duration) ->
                         ListItem(
-                            headlineContent = { Text(stringResource(stringRes)) },
                             leadingContent = {
                                 Icon(
                                     Icons.Default.Notifications,
@@ -464,7 +467,9 @@ fun NotificationListScreen(modifier: Modifier = Modifier) {
                                 menuNotification = null
                                 showSnoozeOptions = false
                             })
-                        )
+                        ) {
+                            Text(stringResource(stringRes))
+                        }
                     }
                 }
             }
@@ -551,7 +556,6 @@ fun DateHeader(date: String) {
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun NotificationItem(
     notification: NotificationEntity,

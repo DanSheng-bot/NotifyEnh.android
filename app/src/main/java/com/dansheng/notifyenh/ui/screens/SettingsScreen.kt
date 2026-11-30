@@ -210,7 +210,6 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                 .verticalScroll(scrollState)
         ) {
             ListItem(
-                headlineContent = { Text(stringResource(R.string.notif_service)) },
                 supportingContent = {
                     val statusText = when {
                         !isPermissionGranted -> stringResource(R.string.service_unauthorized)
@@ -236,10 +235,11 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                     )
                 },
                 modifier = Modifier.padding(horizontal = 8.dp)
-            )
+            ) {
+                Text(stringResource(R.string.notif_service))
+            }
 
             ListItem(
-                headlineContent = { Text(stringResource(R.string.post_notif_permission)) },
                 supportingContent = {
                     Text(
                         if (isPostNotifGranted) stringResource(R.string.permission_granted)
@@ -270,10 +270,11 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                             context.startActivity(intent)
                         }
                     }
-            )
+            ) {
+                Text(stringResource(R.string.post_notif_permission))
+            }
 
             ListItem(
-                headlineContent = { Text(stringResource(R.string.full_screen_intent_permission)) },
                 supportingContent = {
                     Text(
                         if (isFullScreenIntentGranted) stringResource(R.string.permission_granted)
@@ -305,7 +306,9 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                             context.startActivity(intent)
                         }
                     }
-            )
+            ) {
+                Text(stringResource(R.string.full_screen_intent_permission))
+            }
 
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
@@ -317,7 +320,6 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
             )
 
             ListItem(
-                headlineContent = { Text(stringResource(R.string.persistent_mode)) },
                 supportingContent = { Text(stringResource(R.string.persistent_mode_desc)) },
                 trailingContent = {
                     Switch(
@@ -340,10 +342,11 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                     )
                 },
                 modifier = Modifier.padding(horizontal = 8.dp)
-            )
+            ) {
+                Text(stringResource(R.string.persistent_mode))
+            }
 
             ListItem(
-                headlineContent = { Text(stringResource(R.string.ignore_battery)) },
                 supportingContent = {
                     Text(
                         if (isIgnoringBattery) stringResource(R.string.ignored) else stringResource(
@@ -368,7 +371,9 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                             }
                         }
                     }
-            )
+            ) {
+                Text(stringResource(R.string.ignore_battery))
+            }
 
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
@@ -387,12 +392,13 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
             }
 
             ListItem(
-                headlineContent = { Text(stringResource(R.string.theme_mode)) },
                 supportingContent = { Text(currentThemeText) },
                 modifier = Modifier
                     .padding(horizontal = 8.dp)
                     .clickable { showThemeDialog = true }
-            )
+            ) {
+                Text(stringResource(R.string.theme_mode))
+            }
 
             if (showThemeDialog) {
                 AlertDialog(
@@ -451,7 +457,6 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
 
             var showRetentionDialog by remember { mutableStateOf(false) }
             ListItem(
-                headlineContent = { Text(stringResource(R.string.retention_time)) },
                 supportingContent = {
                     Text(
                         stringResource(
@@ -463,7 +468,9 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                 modifier = Modifier
                     .padding(horizontal = 8.dp)
                     .clickable { showRetentionDialog = true }
-            )
+            ) {
+                Text(stringResource(R.string.retention_time))
+            }
 
             if (showRetentionDialog) {
                 val options = listOf(1, 3, 7, 30, 999)
@@ -474,14 +481,6 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                         Column {
                             options.forEach { days ->
                                 ListItem(
-                                    headlineContent = {
-                                        Text(
-                                            stringResource(
-                                                R.string.days_count,
-                                                days
-                                            )
-                                        )
-                                    },
                                     trailingContent = {
                                         RadioButton(
                                             selected = retentionDays == days,
@@ -494,7 +493,14 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                                             showRetentionDialog = false
                                         }
                                     }
-                                )
+                                ) {
+                                    Text(
+                                        stringResource(
+                                            R.string.days_count,
+                                            days
+                                        )
+                                    )
+                                }
                             }
                         }
                     },
@@ -516,7 +522,6 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
             )
 
             ListItem(
-                headlineContent = { Text(stringResource(R.string.export_tasks)) },
                 supportingContent = { Text(stringResource(R.string.export_tasks_desc)) },
                 modifier = Modifier
                     .padding(horizontal = 8.dp)
@@ -525,10 +530,11 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                             .format(Date())
                         exportLauncher.launch("notify_enh_tasks_$timestamp.json")
                     }
-            )
+            ) {
+                Text(stringResource(R.string.export_tasks))
+            }
 
             ListItem(
-                headlineContent = { Text(stringResource(R.string.import_tasks)) },
                 supportingContent = { Text(stringResource(R.string.import_tasks_desc)) },
                 modifier = Modifier
                     .padding(horizontal = 8.dp)
@@ -541,10 +547,11 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                             )
                         )
                     }
-            )
+            ) {
+                Text(stringResource(R.string.import_tasks))
+            }
 
             ListItem(
-                headlineContent = { Text(stringResource(R.string.restore_auto_backup)) },
                 supportingContent = { Text(stringResource(R.string.restore_auto_backup_desc)) },
                 modifier = Modifier
                     .padding(horizontal = 8.dp)
@@ -567,7 +574,9 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                             }
                         }
                     }
-            )
+            ) {
+                Text(stringResource(R.string.restore_auto_backup))
+            }
 
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
@@ -583,7 +592,6 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
             var showLogs by remember { mutableStateOf(false) }
 
             ListItem(
-                headlineContent = { Text(stringResource(R.string.software_desc)) },
                 supportingContent = {
                     Text(
                         stringResource(R.string.software_desc_detail),
@@ -594,23 +602,27 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                 modifier = Modifier
                     .padding(horizontal = 8.dp)
                     .clickable { showSoftwareDesc = true }
-            )
+            ) {
+                Text(stringResource(R.string.software_desc))
+            }
 
             ListItem(
-                headlineContent = { Text(stringResource(R.string.changelog)) },
                 supportingContent = { Text(stringResource(R.string.changelog_desc)) },
                 modifier = Modifier
                     .padding(horizontal = 8.dp)
                     .clickable { showChangelog = true }
-            )
+            ) {
+                Text(stringResource(R.string.changelog))
+            }
 
             ListItem(
-                headlineContent = { Text(stringResource(R.string.debug_logs)) },
                 supportingContent = { Text(stringResource(R.string.debug_logs_desc)) },
                 modifier = Modifier
                     .padding(horizontal = 8.dp)
                     .clickable { showLogs = true }
-            )
+            ) {
+                Text(stringResource(R.string.debug_logs))
+            }
 
             if (showChangelog) {
                 ChangelogDialog(onDismiss = { showChangelog = false })
@@ -670,12 +682,13 @@ fun ThemeOptionItem(
     onClick: () -> Unit
 ) {
     ListItem(
-        headlineContent = { Text(title) },
         trailingContent = {
             RadioButton(selected = selected, onClick = null)
         },
         modifier = Modifier.clickable(onClick = onClick)
-    )
+    ) {
+        Text(title)
+    }
 }
 
 // 扩展属性，方便在 SettingsScreen 中使用 clickable
