@@ -26,6 +26,7 @@ fun getVersionName(): String {
 android {
     namespace = "com.dansheng.notifyenh"
     compileSdk = 37
+    compileSdkMinor = 1
 
     defaultConfig {
         applicationId = "com.dansheng.notifyenh"
