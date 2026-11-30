@@ -43,6 +43,8 @@ object AlarmUtils {
 
     private val _isAlarmRinging = MutableStateFlow(false)
     val isAlarmRinging: StateFlow<Boolean> = _isAlarmRinging.asStateFlow()
+    private val _isSnoozed = MutableStateFlow(false)
+    val isSnoozed: StateFlow<Boolean> = _isSnoozed.asStateFlow()
     private val _alarmMsgList = MutableStateFlow<PersistentList<String>>(persistentListOf())
     val alarmMsgList: StateFlow<PersistentList<String>> = _alarmMsgList.asStateFlow()
 
@@ -100,6 +102,7 @@ object AlarmUtils {
             _alarmMsgList.value = _alarmMsgList.value.adding(taskEntity.name)
         }
         LogUtils.d("Starting alarm for task: ${taskEntity.name}")
+        _isSnoozed.value = false
         _isAlarmRinging.value = true
         mainHandler.removeCallbacks(snoozeRunnable)
         mainHandler.removeCallbacks(timeoutRunnable)
@@ -168,6 +171,7 @@ object AlarmUtils {
         vibrator.cancel()
 
         if (isUserDismissed) {
+            _isSnoozed.value = false
             _alarmMsgList.value = _alarmMsgList.value.cleared()
             currentAlarmTaskId = null
             _currentAlarmPackageName.value = null
@@ -177,8 +181,12 @@ object AlarmUtils {
             manager.cancel(ALARM_NOTIFICATION_ID)
         } else {
             // Snooze: schedule re-trigger in 5 minutes
+            _isSnoozed.value = true
+            mainHandler.removeCallbacks(snoozeRunnable)
+            mainHandler.removeCallbacks(timeoutRunnable)
             LogUtils.d("Alarm snoozed, will re-trigger in 5 minutes")
             mainHandler.postDelayed(snoozeRunnable, 5 * 60 * 1000L)
+            showAlarmNotification()
         }
     }
 
@@ -194,51 +202,63 @@ object AlarmUtils {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
-        val snoozeIntent = Intent(App.instance, NotifyEnhService::class.java).apply {
-            action = ACTION_SNOOZE_ALARM
-        }
-        val snoozePendingIntent = PendingIntent.getService(
-            App.instance,
-            0,
-            snoozeIntent,
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-        )
-
-        val fullScreenIntent =
-            Intent(App.instance, AlarmActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION
-            }
-        val fullScreenPendingIntent = PendingIntent.getActivity(
-            App.instance,
-            0,
-            fullScreenIntent,
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-        )
-
         val builder = NotificationCompat.Builder(App.instance, ALARM_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(App.instance.getString(R.string.alarm_title))
-            .setContentText(
+            .setOngoing(true)
+            .setAutoCancel(false)
+
+        if (_isSnoozed.value) {
+            builder.setContentText(
+                App.instance.getString(
+                    R.string.alarm_snoozed,
+                    alarmMsgList.value.joinToString(",")
+                )
+            )
+                .setPriority(NotificationCompat.PRIORITY_LOW)
+        } else {
+            val snoozeIntent = Intent(App.instance, NotifyEnhService::class.java).apply {
+                action = ACTION_SNOOZE_ALARM
+            }
+            val snoozePendingIntent = PendingIntent.getService(
+                App.instance,
+                0,
+                snoozeIntent,
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            )
+
+            val fullScreenIntent =
+                Intent(App.instance, AlarmActivity::class.java).apply {
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION
+                }
+            val fullScreenPendingIntent = PendingIntent.getActivity(
+                App.instance,
+                0,
+                fullScreenIntent,
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            )
+
+            builder.setContentText(
                 App.instance.getString(
                     R.string.alarm_active,
                     alarmMsgList.value.joinToString(",")
                 )
             )
-            .setPriority(NotificationCompat.PRIORITY_MAX)
-            .setCategory(NotificationCompat.CATEGORY_ALARM)
-            .setOngoing(true)
-            .setAutoCancel(false)
-            .setFullScreenIntent(fullScreenPendingIntent, true)
-            .addAction(
-                android.R.drawable.ic_popup_reminder,
-                App.instance.getString(R.string.snooze_alarm),
-                snoozePendingIntent
-            )
-            .addAction(
-                android.R.drawable.ic_menu_close_clear_cancel,
-                App.instance.getString(R.string.stop_alarm),
-                stopPendingIntent
-            )
+                .setPriority(NotificationCompat.PRIORITY_MAX)
+                .setCategory(NotificationCompat.CATEGORY_ALARM)
+                .setFullScreenIntent(fullScreenPendingIntent, true)
+                .addAction(
+                    android.R.drawable.ic_popup_reminder,
+                    App.instance.getString(R.string.snooze_alarm),
+                    snoozePendingIntent
+                )
+        }
+
+        builder.addAction(
+            android.R.drawable.ic_menu_close_clear_cancel,
+            App.instance.getString(R.string.stop_alarm),
+            stopPendingIntent
+        )
 
         currentAlarmPackageName.value?.let { pkg ->
             val openIntent =
@@ -265,7 +285,7 @@ object AlarmUtils {
 
         val manager = App.instance.getSystemService(NotificationManager::class.java)
         manager.notify(ALARM_NOTIFICATION_ID, notification)
-        LogUtils.d("Notification posted with ID: $ALARM_NOTIFICATION_ID")
+        LogUtils.d("Notification posted with ID: $ALARM_NOTIFICATION_ID (isSnoozed=${_isSnoozed.value})")
     }
 
     fun getRingtoneName(context: Context, alarmRingtone: String?): String {

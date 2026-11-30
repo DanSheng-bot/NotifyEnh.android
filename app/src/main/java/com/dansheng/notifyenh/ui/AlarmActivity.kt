@@ -132,10 +132,11 @@ class AlarmActivity : ComponentActivity() {
 @Composable
 fun AlarmContent(
     onStop: () -> Unit,
-    onSnooze: () -> Unit,
+    onSnooze: (() -> Unit)? = null,
     onOpenApp: (() -> Unit)? = null
 ) {
     val alarmMsgList by AlarmUtils.alarmMsgList.collectAsState()
+    val isSnoozed by AlarmUtils.isSnoozed.collectAsState()
 
     Column(
         modifier = Modifier
@@ -189,21 +190,23 @@ fun AlarmContent(
             Spacer(modifier = Modifier.height(16.dp))
         }
 
-        Button(
-            onClick = onSnooze,
-            modifier = Modifier
-                .size(width = 200.dp, height = 64.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.primary
-            )
-        ) {
-            Text(
-                text = stringResource(R.string.snooze_alarm),
-                style = MaterialTheme.typography.headlineSmall
-            )
-        }
+        if (!isSnoozed && onSnooze != null) {
+            Button(
+                onClick = onSnooze,
+                modifier = Modifier
+                    .size(width = 200.dp, height = 64.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary
+                )
+            ) {
+                Text(
+                    text = stringResource(R.string.snooze_alarm),
+                    style = MaterialTheme.typography.headlineSmall
+                )
+            }
 
-        Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(16.dp))
+        }
 
         Button(
             onClick = onStop,
