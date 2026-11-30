@@ -25,7 +25,6 @@ import com.dansheng.notifyenh.data.TaskEntity
 import com.dansheng.notifyenh.data.prefs.AppPreferences
 import com.dansheng.notifyenh.ui.MainActivity
 import com.dansheng.notifyenh.util.AlarmUtils
-import com.dansheng.notifyenh.util.AlarmUtils.startAlarm
 import com.dansheng.notifyenh.util.LogUtils
 import com.dansheng.notifyenh.util.TTS
 import kotlinx.coroutines.CoroutineScope
@@ -146,6 +145,12 @@ class NotifyEnhService : NotificationListenerService() {
             AlarmUtils.ACTION_SNOOZE_ALARM -> {
                 AlarmUtils.snoozeAlarm()
             }
+            AlarmUtils.ACTION_SNOOZE_TRIGGER -> {
+                val taskId = intent.getLongExtra("taskId", -1L)
+                if (taskId != -1L) {
+                    AlarmUtils.startAlarm(taskId)
+                }
+            }
         }
         return START_STICKY
     }
@@ -165,6 +170,11 @@ class NotifyEnhService : NotificationListenerService() {
             if (appPreferences.persistentModeFlow.first()) {
                 startForegroundService()
             }
+        }
+
+        // 如果连接恢复且正处于稍后提醒状态，显示稍后提醒通知
+        if (AlarmUtils.isSnoozed.value) {
+            AlarmUtils.showAlarmNotification()
         }
     }
 
@@ -307,7 +317,7 @@ class NotifyEnhService : NotificationListenerService() {
         }
 
         if (task.actionAlarm) {
-            startAlarm(task)
+            AlarmUtils.startAlarm(task)
         }
     }
 
@@ -445,7 +455,7 @@ class NotifyEnhService : NotificationListenerService() {
         super.onDestroy()
         _isServiceRunning.value = false
         instance = null
-        AlarmUtils.stopAlarm(true)
+        AlarmUtils.stopAudioAndVibration()
     }
 
     private fun startForegroundService() {

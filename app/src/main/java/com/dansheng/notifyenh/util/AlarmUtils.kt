@@ -1,6 +1,7 @@
 package com.dansheng.notifyenh.util
 
 import android.annotation.SuppressLint
+import android.app.AlarmManager
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
@@ -50,6 +51,7 @@ object AlarmUtils {
 
     const val ACTION_STOP_ALARM = "com.dansheng.notifyenh.ACTION_STOP_ALARM"
     const val ACTION_SNOOZE_ALARM = "com.dansheng.notifyenh.ACTION_SNOOZE_ALARM"
+    const val ACTION_SNOOZE_TRIGGER = "com.dansheng.notifyenh.ACTION_SNOOZE_TRIGGER"
     const val ACTION_STOP_AND_OPEN_APP = "com.dansheng.notifyenh.ACTION_STOP_AND_OPEN_APP"
     const val EXTRA_PACKAGE_NAME = "extra_package_name"
 
@@ -107,6 +109,18 @@ object AlarmUtils {
         mainHandler.removeCallbacks(snoozeRunnable)
         mainHandler.removeCallbacks(timeoutRunnable)
 
+        val alarmManager = App.instance.getSystemService(AlarmManager::class.java)
+        val snoozeIntent = Intent(App.instance, NotifyEnhService::class.java).apply {
+            action = ACTION_SNOOZE_TRIGGER
+        }
+        val existingSnoozePendingIntent = PendingIntent.getService(
+            App.instance,
+            ALARM_NOTIFICATION_ID,
+            snoozeIntent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_NO_CREATE
+        )
+        existingSnoozePendingIntent?.let { alarmManager?.cancel(it) }
+
         try {
             if (mediaPlayer == null) {
                 mediaPlayer = MediaPlayer()
@@ -154,14 +168,13 @@ object AlarmUtils {
         stopAlarm(isUserDismissed = false)
     }
 
-    fun stopAlarm(isUserDismissed: Boolean) {
+    fun stopAudioAndVibration() {
         if (_isAlarmRinging.value) {
             try {
                 App.instance.unregisterReceiver(volumeReceiver)
             } catch (_: Exception) {
             }
         }
-
         _isAlarmRinging.value = false
 
         mediaPlayer?.release()
@@ -169,6 +182,21 @@ object AlarmUtils {
 
         val vibrator = App.instance.getSystemService(Vibrator::class.java)
         vibrator.cancel()
+    }
+
+    fun stopAlarm(isUserDismissed: Boolean) {
+        stopAudioAndVibration()
+
+        val alarmManager = App.instance.getSystemService(AlarmManager::class.java)
+        val snoozeIntent = Intent(App.instance, NotifyEnhService::class.java).apply {
+            action = ACTION_SNOOZE_TRIGGER
+        }
+        val existingSnoozePendingIntent = PendingIntent.getService(
+            App.instance,
+            ALARM_NOTIFICATION_ID,
+            snoozeIntent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_NO_CREATE
+        )
 
         if (isUserDismissed) {
             _isSnoozed.value = false
@@ -177,6 +205,9 @@ object AlarmUtils {
             _currentAlarmPackageName.value = null
             mainHandler.removeCallbacks(snoozeRunnable)
             mainHandler.removeCallbacks(timeoutRunnable)
+
+            existingSnoozePendingIntent?.let { alarmManager?.cancel(it) }
+
             val manager = App.instance.getSystemService(NotificationManager::class.java)
             manager.cancel(ALARM_NOTIFICATION_ID)
         } else {
@@ -184,7 +215,8 @@ object AlarmUtils {
             _isSnoozed.value = true
             mainHandler.removeCallbacks(snoozeRunnable)
             mainHandler.removeCallbacks(timeoutRunnable)
-            LogUtils.d("Alarm snoozed, will re-trigger in 5 minutes")
+
+            LogUtils.d("Alarm snoozed, scheduled with AlarmManager & Handler for 5 minutes later")
             mainHandler.postDelayed(snoozeRunnable, 5 * 60 * 1000L)
             showAlarmNotification()
         }
