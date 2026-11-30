@@ -533,10 +533,11 @@ fun AppPickerLoader(
                     items(filteredApps) { app ->
                         val pm = context.packageManager
                         ListItem(
-                            headlineContent = { Text(app.loadLabel(pm).toString()) },
                             supportingContent = { Text(app.packageName) },
                             modifier = Modifier.clickable { onAppSelected(app.packageName) }
-                        )
+                        ) {
+                            Text(app.loadLabel(pm).toString())
+                        }
                     }
                 }
             }

@@ -203,6 +203,7 @@ class NotifyEnhService : NotificationListenerService() {
             PowerManager.PARTIAL_WAKE_LOCK,
             "NotifyEnh:NotificationProcessing"
         )
+        AlarmUtils.loadPersistedState()
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {

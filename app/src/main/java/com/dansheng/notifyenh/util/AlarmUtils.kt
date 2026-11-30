@@ -17,6 +17,7 @@ import android.os.Looper
 import android.os.VibrationEffect
 import android.os.Vibrator
 import androidx.core.app.NotificationCompat
+import androidx.core.content.edit
 import androidx.core.net.toUri
 import com.dansheng.notifyenh.App
 import com.dansheng.notifyenh.App.Companion.ALARM_CHANNEL_ID
@@ -49,6 +50,10 @@ object AlarmUtils {
     val isSnoozed: StateFlow<Boolean> = _isSnoozed.asStateFlow()
     private val _alarmMsgList = MutableStateFlow<PersistentList<String>>(persistentListOf())
     val alarmMsgList: StateFlow<PersistentList<String>> = _alarmMsgList.asStateFlow()
+
+    init {
+        loadPersistedState()
+    }
 
     const val ACTION_STOP_ALARM = "com.dansheng.notifyenh.ACTION_STOP_ALARM"
     const val ACTION_SNOOZE_ALARM = "com.dansheng.notifyenh.ACTION_SNOOZE_ALARM"
@@ -109,10 +114,12 @@ object AlarmUtils {
         _isAlarmRinging.value = true
         mainHandler.removeCallbacks(snoozeRunnable)
         mainHandler.removeCallbacks(timeoutRunnable)
+        clearSnoozeState()
 
         val alarmManager = App.instance.getSystemService(AlarmManager::class.java)
         val snoozeIntent = Intent(App.instance, NotifyEnhService::class.java).apply {
             action = ACTION_SNOOZE_TRIGGER
+            putExtra("taskId", taskEntity.id)
         }
         val existingSnoozePendingIntent = PendingIntent.getService(
             App.instance,
@@ -191,6 +198,7 @@ object AlarmUtils {
         val alarmManager = App.instance.getSystemService(AlarmManager::class.java)
         val snoozeIntent = Intent(App.instance, NotifyEnhService::class.java).apply {
             action = ACTION_SNOOZE_TRIGGER
+            putExtra("taskId", currentAlarmTaskId ?: -1L)
         }
         val existingSnoozePendingIntent = PendingIntent.getService(
             App.instance,
@@ -207,6 +215,7 @@ object AlarmUtils {
             mainHandler.removeCallbacks(snoozeRunnable)
             mainHandler.removeCallbacks(timeoutRunnable)
 
+            clearSnoozeState()
             existingSnoozePendingIntent?.let { alarmManager?.cancel(it) }
 
             val manager = App.instance.getSystemService(NotificationManager::class.java)
@@ -216,6 +225,15 @@ object AlarmUtils {
             _isSnoozed.value = true
             mainHandler.removeCallbacks(snoozeRunnable)
             mainHandler.removeCallbacks(timeoutRunnable)
+
+            val triggerTime = System.currentTimeMillis() + 5 * 60 * 1000L
+            saveSnoozeState(
+                taskId = currentAlarmTaskId,
+                msgList = alarmMsgList.value,
+                packageName = currentAlarmPackageName.value,
+                triggerTime = triggerTime
+            )
+            scheduleAlarmManagerSnooze(currentAlarmTaskId ?: -1L, triggerTime)
 
             LogUtils.d("Alarm snoozed, scheduled with AlarmManager & Handler for 5 minutes later")
             mainHandler.postDelayed(snoozeRunnable, 5 * 60 * 1000L)
@@ -387,6 +405,115 @@ object AlarmUtils {
                 title ?: context.getString(R.string.default_ringtone)
             } catch (_: Exception) {
                 context.getString(R.string.default_ringtone)
+            }
+        }
+    }
+
+    private fun saveSnoozeState(
+        taskId: Long?,
+        msgList: List<String>,
+        packageName: String?,
+        triggerTime: Long
+    ) {
+        try {
+            val prefs =
+                App.instance.getSharedPreferences("alarm_snooze_prefs", Context.MODE_PRIVATE)
+            prefs.edit().apply {
+                putLong("snooze_task_id", taskId ?: -1L)
+                putString("snooze_msg", msgList.joinToString(","))
+                putString("snooze_package", packageName)
+                putLong("snooze_trigger_time", triggerTime)
+                apply()
+            }
+        } catch (e: Exception) {
+            LogUtils.e("Error saving snooze state", e)
+        }
+    }
+
+    private fun clearSnoozeState() {
+        try {
+            val prefs =
+                App.instance.getSharedPreferences("alarm_snooze_prefs", Context.MODE_PRIVATE)
+            prefs.edit { clear() }
+        } catch (e: Exception) {
+            LogUtils.e("Error clearing snooze state", e)
+        }
+    }
+
+    fun loadPersistedState() {
+        try {
+            val prefs =
+                App.instance.getSharedPreferences("alarm_snooze_prefs", Context.MODE_PRIVATE)
+            val taskId = prefs.getLong("snooze_task_id", -1L)
+            val msgs = prefs.getString("snooze_msg", "")
+            val pkg = prefs.getString("snooze_package", null)
+            val triggerTime = prefs.getLong("snooze_trigger_time", 0L)
+
+            if (taskId != -1L) {
+                _isSnoozed.value = true
+                currentAlarmTaskId = taskId
+                _currentAlarmPackageName.value = pkg
+                if (!msgs.isNullOrEmpty()) {
+                    _alarmMsgList.value = persistentListOf(*msgs.split(",").toTypedArray())
+                }
+
+                val now = System.currentTimeMillis()
+                if (triggerTime in 1..now) {
+                    LogUtils.d("Snooze time reached while service was down, restarting alarm for task $taskId")
+                    clearSnoozeState()
+                    startAlarm(taskId)
+                } else {
+                    LogUtils.d("Restored snooze state for task $taskId")
+                    showAlarmNotification()
+                    if (triggerTime > now) {
+                        scheduleAlarmManagerSnooze(taskId, triggerTime)
+                        val delay = triggerTime - now
+                        mainHandler.removeCallbacks(snoozeRunnable)
+                        mainHandler.postDelayed(snoozeRunnable, delay)
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            LogUtils.e("Error loading persisted snooze state", e)
+        }
+    }
+
+    private fun scheduleAlarmManagerSnooze(taskId: Long, triggerTime: Long) {
+        val alarmManager = App.instance.getSystemService(AlarmManager::class.java)
+        val snoozeIntent = Intent(App.instance, NotifyEnhService::class.java).apply {
+            action = ACTION_SNOOZE_TRIGGER
+            putExtra("taskId", taskId)
+        }
+        val snoozePendingIntent = PendingIntent.getService(
+            App.instance,
+            ALARM_NOTIFICATION_ID,
+            snoozeIntent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+        try {
+            val canSchedule = android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S
+                    || alarmManager?.canScheduleExactAlarms() == true
+
+            if (canSchedule) {
+                alarmManager?.setExactAndAllowWhileIdle(
+                    AlarmManager.RTC_WAKEUP,
+                    triggerTime,
+                    snoozePendingIntent
+                )
+                LogUtils.d("AlarmManager exact snooze scheduled at $triggerTime for task $taskId")
+            } else {
+                alarmManager?.setAndAllowWhileIdle(
+                    AlarmManager.RTC_WAKEUP,
+                    triggerTime,
+                    snoozePendingIntent
+                )
+                LogUtils.d("AlarmManager inexact snooze scheduled at $triggerTime for task $taskId (SCHEDULE_EXACT_ALARM not permitted)")
+            }
+        } catch (e: Exception) {
+            LogUtils.e("Failed to schedule AlarmManager snooze", e)
+            try {
+                alarmManager?.set(AlarmManager.RTC_WAKEUP, triggerTime, snoozePendingIntent)
+            } catch (_: Exception) {
             }
         }
     }
