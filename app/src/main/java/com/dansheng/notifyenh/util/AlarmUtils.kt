@@ -21,6 +21,7 @@ import androidx.core.net.toUri
 import com.dansheng.notifyenh.App
 import com.dansheng.notifyenh.App.Companion.ALARM_CHANNEL_ID
 import com.dansheng.notifyenh.App.Companion.ALARM_NOTIFICATION_ID
+import com.dansheng.notifyenh.App.Companion.CHANNEL_ID
 import com.dansheng.notifyenh.R
 import com.dansheng.notifyenh.data.AppDatabase
 import com.dansheng.notifyenh.data.TaskEntity
@@ -234,7 +235,9 @@ object AlarmUtils {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
-        val builder = NotificationCompat.Builder(App.instance, ALARM_CHANNEL_ID)
+        val channelId = if (_isSnoozed.value) CHANNEL_ID else ALARM_CHANNEL_ID
+
+        val builder = NotificationCompat.Builder(App.instance, channelId)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(App.instance.getString(R.string.alarm_title))
             .setOngoing(true)
@@ -247,7 +250,6 @@ object AlarmUtils {
                     alarmMsgList.value.joinToString(",")
                 )
             )
-                .setPriority(NotificationCompat.PRIORITY_LOW)
         } else {
             val snoozeIntent = Intent(App.instance, NotifyEnhService::class.java).apply {
                 action = ACTION_SNOOZE_ALARM

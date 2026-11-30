@@ -45,8 +45,9 @@ class App : Application() {
             getString(R.string.action_alarm),
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
-            enableVibration(true)
             setBypassDnd(true)
+            enableVibration(false)
+            setSound(null, null)
             lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
         }
         manager.createNotificationChannel(alarmChannel)
