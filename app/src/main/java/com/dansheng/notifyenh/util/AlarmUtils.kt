@@ -289,6 +289,12 @@ object AlarmUtils {
                 fullScreenIntent,
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
             )
+            val snoozeAction = NotificationCompat.Action.Builder(
+                android.R.drawable.ic_popup_reminder,
+                App.instance.getString(R.string.snooze_alarm),
+                snoozePendingIntent
+            ).setEmphasisHint(NotificationCompat.Action.EMPHASIS_SECONDARY)
+                .build()
 
             builder.setContentText(
                 App.instance.getString(
@@ -299,18 +305,17 @@ object AlarmUtils {
                 .setPriority(NotificationCompat.PRIORITY_MAX)
                 .setCategory(NotificationCompat.CATEGORY_ALARM)
                 .setFullScreenIntent(fullScreenPendingIntent, true)
-                .addAction(
-                    android.R.drawable.ic_popup_reminder,
-                    App.instance.getString(R.string.snooze_alarm),
-                    snoozePendingIntent
-                )
+                .addAction(snoozeAction)
         }
 
-        builder.addAction(
+        val stopAction = NotificationCompat.Action.Builder(
             android.R.drawable.ic_menu_close_clear_cancel,
             App.instance.getString(R.string.stop_alarm),
             stopPendingIntent
-        )
+        ).setEmphasisHint(NotificationCompat.Action.EMPHASIS_SECONDARY)
+            .build()
+
+        builder.addAction(stopAction)
 
         currentAlarmPackageName.value?.let { pkg ->
             val openIntent =
@@ -325,11 +330,13 @@ object AlarmUtils {
                 openIntent,
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
             )
-            builder.addAction(
+            val openAppAction = NotificationCompat.Action.Builder(
                 R.drawable.ic_notification,
                 App.instance.getString(R.string.open_trigger_app),
                 openPendingIntent
-            )
+            ).setEmphasisHint(NotificationCompat.Action.EMPHASIS_SECONDARY)
+                .build()
+            builder.addAction(openAppAction)
         }
 
         val notification = builder.setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
