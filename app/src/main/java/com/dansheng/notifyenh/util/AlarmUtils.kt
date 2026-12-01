@@ -74,7 +74,7 @@ object AlarmUtils {
             if (intent.action == "android.media.VOLUME_CHANGED_ACTION") {
                 if (_isAlarmRinging.value) {
                     LogUtils.d("Volume key pressed (detected via broadcast), stopping alarm")
-                    stopAlarm(isUserDismissed = false)
+                    snoozeAlarm()
                 }
             }
         }
@@ -173,7 +173,7 @@ object AlarmUtils {
     }
 
     fun snoozeAlarm() {
-        stopAlarm(isUserDismissed = false)
+        stopAlarm(isComplete = false)
     }
 
     fun stopAudioAndVibration() {
@@ -192,7 +192,7 @@ object AlarmUtils {
         vibrator.cancel()
     }
 
-    fun stopAlarm(isUserDismissed: Boolean) {
+    fun stopAlarm(isComplete: Boolean) {
         stopAudioAndVibration()
 
         val alarmManager = App.instance.getSystemService(AlarmManager::class.java)
@@ -207,7 +207,7 @@ object AlarmUtils {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_NO_CREATE
         )
 
-        if (isUserDismissed) {
+        if (isComplete) {
             _isSnoozed.value = false
             _alarmMsgList.value = _alarmMsgList.value.cleared()
             currentAlarmTaskId = null

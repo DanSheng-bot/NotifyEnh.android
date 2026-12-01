@@ -94,7 +94,7 @@ class AlarmActivity : ComponentActivity() {
     }
 
     private fun stopAlarm() {
-        AlarmUtils.stopAlarm(isUserDismissed = true)
+        AlarmUtils.stopAlarm(isComplete = true)
         finish()
     }
 
@@ -104,7 +104,7 @@ class AlarmActivity : ComponentActivity() {
     }
 
     private fun stopAndOpenApp(packageName: String) {
-        AlarmUtils.stopAlarm(isUserDismissed = true)
+        AlarmUtils.stopAlarm(isComplete = true)
         try {
             val launchIntent = packageManager.getLaunchIntentForPackage(packageName)
             launchIntent?.apply {

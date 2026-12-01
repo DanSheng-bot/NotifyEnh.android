@@ -190,7 +190,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                 },
                 actions = {
                     if (isAlarmRinging) {
-                        IconButton(onClick = { AlarmUtils.stopAlarm(isUserDismissed = true) }) {
+                        IconButton(onClick = { AlarmUtils.stopAlarm(isComplete = true) }) {
                             Icon(
                                 imageVector = Icons.Default.Notifications,
                                 contentDescription = stringResource(R.string.stop_alarm),

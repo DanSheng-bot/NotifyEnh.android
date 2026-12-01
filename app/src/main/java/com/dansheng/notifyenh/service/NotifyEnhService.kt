@@ -140,7 +140,7 @@ class NotifyEnhService : NotificationListenerService() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             AlarmUtils.ACTION_STOP_ALARM -> {
-                AlarmUtils.stopAlarm(isUserDismissed = true)
+                AlarmUtils.stopAlarm(isComplete = true)
             }
             AlarmUtils.ACTION_SNOOZE_ALARM -> {
                 AlarmUtils.snoozeAlarm()
