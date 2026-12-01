@@ -74,7 +74,7 @@ object AlarmUtils {
             if (intent.action == "android.media.VOLUME_CHANGED_ACTION") {
                 if (_isAlarmRinging.value) {
                     LogUtils.d("Volume key pressed (detected via broadcast), stopping alarm")
-                    stopAlarm(isUserDismissed = true)
+                    stopAlarm(isUserDismissed = false)
                 }
             }
         }
