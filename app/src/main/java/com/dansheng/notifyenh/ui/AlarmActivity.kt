@@ -11,15 +11,19 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -138,88 +142,102 @@ fun AlarmContent(
     val alarmMsgList by AlarmUtils.alarmMsgList.collectAsState()
     val isSnoozed by AlarmUtils.isSnoozed.collectAsState()
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Icon(
-            imageVector = Icons.Default.Notifications,
-            contentDescription = null,
-            modifier = Modifier.size(120.dp),
-            tint = MaterialTheme.colorScheme.error
-        )
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        Text(
-            text = stringResource(R.string.alarm_title),
-            style = MaterialTheme.typography.headlineLarge,
-            color = MaterialTheme.colorScheme.onErrorContainer,
-            fontWeight = FontWeight.Bold
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Text(
-            text = alarmMsgList.joinToString("\n"),
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onErrorContainer,
-            textAlign = TextAlign.Center
-        )
-
-        Spacer(modifier = Modifier.height(48.dp))
-
-        onOpenApp?.let {
-            Button(
-                onClick = it,
+    Scaffold(
+        bottomBar = {
+            Column(
                 modifier = Modifier
-                    .size(width = 200.dp, height = 64.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.secondary
-                )
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(32.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
             ) {
-                Text(
-                    text = stringResource(R.string.open_trigger_app),
-                    style = MaterialTheme.typography.headlineSmall
-                )
+                onOpenApp?.let {
+                    Button(
+                        onClick = it,
+                        modifier = Modifier
+                            .size(width = 200.dp, height = 64.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.secondary
+                        )
+                    ) {
+                        Text(
+                            text = stringResource(R.string.open_trigger_app),
+                            style = MaterialTheme.typography.headlineSmall
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+                }
+
+                if (!isSnoozed && onSnooze != null) {
+                    Button(
+                        onClick = onSnooze,
+                        modifier = Modifier
+                            .size(width = 200.dp, height = 64.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary
+                        )
+                    ) {
+                        Text(
+                            text = stringResource(R.string.snooze_alarm),
+                            style = MaterialTheme.typography.headlineSmall
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+                }
+
+                Button(
+                    onClick = onStop,
+                    modifier = Modifier
+                        .size(width = 200.dp, height = 64.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error
+                    )
+                ) {
+                    Text(
+                        text = stringResource(R.string.stop_alarm),
+                        style = MaterialTheme.typography.headlineSmall
+                    )
+                }
             }
-
-            Spacer(modifier = Modifier.height(16.dp))
         }
-
-        if (!isSnoozed && onSnooze != null) {
-            Button(
-                onClick = onSnooze,
-                modifier = Modifier
-                    .size(width = 200.dp, height = 64.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary
-                )
-            ) {
-                Text(
-                    text = stringResource(R.string.snooze_alarm),
-                    style = MaterialTheme.typography.headlineSmall
-                )
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-        }
-
-        Button(
-            onClick = onStop,
+    ) { paddingValues ->
+        Column(
             modifier = Modifier
-                .size(width = 200.dp, height = 64.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.error
-            )
+                .fillMaxSize()
+                .statusBarsPadding()
+                .padding(paddingValues)
+                .padding(32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
         ) {
+            Icon(
+                imageVector = Icons.Default.Notifications,
+                contentDescription = null,
+                modifier = Modifier.size(120.dp),
+                tint = MaterialTheme.colorScheme.error
+            )
+
+            Spacer(modifier = Modifier.height(24.dp))
+
             Text(
-                text = stringResource(R.string.stop_alarm),
-                style = MaterialTheme.typography.headlineSmall
+                text = stringResource(R.string.alarm_title),
+                style = MaterialTheme.typography.headlineLarge,
+                color = MaterialTheme.colorScheme.onErrorContainer,
+                fontWeight = FontWeight.Bold
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Text(
+                text = alarmMsgList.joinToString("\n"),
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onErrorContainer,
+                textAlign = TextAlign.Center
             )
         }
     }
+
 }
