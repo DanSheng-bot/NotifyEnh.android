@@ -293,8 +293,7 @@ object AlarmUtils {
                 android.R.drawable.ic_popup_reminder,
                 App.instance.getString(R.string.snooze_alarm),
                 snoozePendingIntent
-            ).setEmphasisHint(NotificationCompat.Action.EMPHASIS_SECONDARY)
-                .build()
+            ).build()
 
             builder.setContentText(
                 App.instance.getString(
@@ -312,8 +311,7 @@ object AlarmUtils {
             android.R.drawable.ic_menu_close_clear_cancel,
             App.instance.getString(R.string.stop_alarm),
             stopPendingIntent
-        ).setEmphasisHint(NotificationCompat.Action.EMPHASIS_SECONDARY)
-            .build()
+        ).build()
 
         builder.addAction(stopAction)
 
@@ -334,8 +332,7 @@ object AlarmUtils {
                 R.drawable.ic_notification,
                 App.instance.getString(R.string.open_trigger_app),
                 openPendingIntent
-            ).setEmphasisHint(NotificationCompat.Action.EMPHASIS_SECONDARY)
-                .build()
+            ).build()
             builder.addAction(openAppAction)
         }
 
