@@ -24,7 +24,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -57,23 +56,18 @@ class AlarmActivity : ComponentActivity() {
                     }
                 }
 
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.errorContainer
-                ) {
-                    val packageName by AlarmUtils.currentAlarmPackageName.collectAsState()
-                    AlarmContent(
-                        onStop = {
-                            stopAlarm()
-                        },
-                        onSnooze = {
-                            snoozeAlarm()
-                        },
-                        onOpenApp = packageName?.let {
-                            { stopAndOpenApp(it) }
-                        }
-                    )
-                }
+                val packageName by AlarmUtils.currentAlarmPackageName.collectAsState()
+                AlarmContent(
+                    onStop = {
+                        stopAlarm()
+                    },
+                    onSnooze = {
+                        snoozeAlarm()
+                    },
+                    onOpenApp = packageName?.let {
+                        { stopAndOpenApp(it) }
+                    }
+                )
             }
         }
     }
