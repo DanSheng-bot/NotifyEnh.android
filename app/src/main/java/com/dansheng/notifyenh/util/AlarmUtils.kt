@@ -73,7 +73,7 @@ object AlarmUtils {
         override fun onReceive(context: Context, intent: Intent) {
             if (intent.action == "android.media.VOLUME_CHANGED_ACTION") {
                 if (_isAlarmRinging.value) {
-                    LogUtils.d("Volume key pressed (detected via broadcast), stopping alarm")
+                    LogUtils.d("Volume key pressed (detected via broadcast), snooze alarm")
                     snoozeAlarm()
                 }
             }
