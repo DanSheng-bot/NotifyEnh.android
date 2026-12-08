@@ -243,6 +243,17 @@ object AlarmUtils {
 
     @SuppressLint("FullScreenIntentPolicy")
     fun showAlarmNotification() {
+        val fullScreenIntent =
+            Intent(App.instance, AlarmActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION
+            }
+        val fullScreenPendingIntent = PendingIntent.getActivity(
+            App.instance,
+            0,
+            fullScreenIntent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+
         val stopIntent = Intent(App.instance, NotifyEnhService::class.java).apply {
             action = ACTION_STOP_ALARM
         }
@@ -260,6 +271,7 @@ object AlarmUtils {
             .setContentTitle(App.instance.getString(R.string.alarm_title))
             .setOngoing(true)
             .setAutoCancel(false)
+            .setFullScreenIntent(fullScreenPendingIntent, true)
 
         if (_isSnoozed.value) {
             builder.setContentText(
@@ -278,17 +290,6 @@ object AlarmUtils {
                 snoozeIntent,
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
             )
-
-            val fullScreenIntent =
-                Intent(App.instance, AlarmActivity::class.java).apply {
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION
-                }
-            val fullScreenPendingIntent = PendingIntent.getActivity(
-                App.instance,
-                0,
-                fullScreenIntent,
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-            )
             val snoozeAction = NotificationCompat.Action.Builder(
                 android.R.drawable.ic_popup_reminder,
                 App.instance.getString(R.string.snooze_alarm),
@@ -303,7 +304,6 @@ object AlarmUtils {
             )
                 .setPriority(NotificationCompat.PRIORITY_MAX)
                 .setCategory(NotificationCompat.CATEGORY_ALARM)
-                .setFullScreenIntent(fullScreenPendingIntent, true)
                 .addAction(snoozeAction)
         }
 
